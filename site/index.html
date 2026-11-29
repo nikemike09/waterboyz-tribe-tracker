@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waterboyz Tribe Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: chart table. Sea chart on the left, the roster on the right, one strip of counts above both. Single theme by choice: deep-water navy. */
+:root{
+  color-scheme: dark;
+  --deep:#06172b;      /* page */
+  --hull:#0c2743;      /* panels */
+  --rail:#1b4468;      /* lines */
+  --foam:#e6f7ff;      /* text */
+  --mist:#8fb2cc;      /* quiet text */
+  --tide:#4fd0f5;      /* accent: tames */
+  --brass:#f2c14e;     /* survivors and bases */
+  --ice:#b9a6ff;       /* in a cryopod */
+  --ember:#ff9a5a;     /* being tamed */
+  --display:"Poppins","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--deep);color:var(--foam);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 18px 40px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:44px;height:44px;flex:none}
+h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.04em;margin:0;text-wrap:balance}
+.sub{color:var(--mist);font-size:13px}
+.stamp{font-family:var(--mono);font-size:12.5px;color:var(--mist);border:1px solid var(--rail);border-radius:6px;padding:7px 10px;background:var(--hull)}
+.stamp b{color:var(--foam);font-weight:500}
+.counts{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;color:var(--foam);background:var(--hull);border:1px solid var(--rail);border-radius:999px;padding:6px 13px 6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.chip .n{font-family:var(--mono);font-weight:500}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.chip:focus-visible,th button:focus-visible,tr:focus-visible,input:focus-visible,.mk:focus-visible{outline:2px solid var(--foam);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--hull);border:1px solid var(--rail);border-radius:10px}
+.chart{padding:26px 14px 14px 34px;position:sticky;top:12px}
+.sea{position:relative;aspect-ratio:1/1;border:1px solid var(--rail);border-radius:4px;background:#0a2440 url(map.jpg) center/100% 100% no-repeat;overflow:visible}
+.grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(230,247,255,.09) 1px,transparent 1px),linear-gradient(to bottom,rgba(230,247,255,.09) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
+.tick{position:absolute;font-family:var(--mono);font-size:10.5px;color:var(--mist)}
+.tick.x{top:-17px;transform:translateX(-50%)}
+.tick.y{left:-24px;transform:translateY(-50%)}
+.region{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.22em;color:rgba(230,247,255,.42);pointer-events:none;white-space:nowrap}
+.mk{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;padding:0 5px;border-radius:11px;border:2px solid var(--deep);background:var(--c);color:#04121f;font-family:var(--mono);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 1px var(--c),0 0 10px -1px var(--c)}
+.mk{z-index:2}
+.mk.sv{border-radius:3px;min-width:12px;width:12px;height:12px;padding:0;z-index:3;transform:translate(-50%,-50%) translate(13px,-13px) rotate(45deg)}
+.mk.sv span{transform:rotate(-45deg)}
+.mk.on{box-shadow:0 0 0 3px var(--foam),0 0 14px 2px var(--c);z-index:5}
+.mk.dim{opacity:.22}
+.tag{position:absolute;z-index:3;transform:translate(24px,-50%) translateY(-13px);font-size:11.5px;font-weight:600;color:var(--brass);text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;color:var(--mist)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+.legend i.sq{border-radius:2px;transform:rotate(45deg)}
+.here{margin-top:10px;font-size:13px;min-height:40px;color:var(--mist)}
+.here b{color:var(--foam);font-weight:600}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bar{display:flex;gap:10px;padding:12px 12px 0;flex-wrap:wrap;align-items:center}
+.bar input{flex:1 1 200px;font:inherit;color:var(--foam);background:var(--deep);border:1px solid var(--rail);border-radius:6px;padding:8px 10px}
+.bar input::placeholder{color:var(--mist)}
+.bar .cnt{font-family:var(--mono);font-size:12.5px;color:var(--mist)}
+.scroll{overflow-x:auto;padding:6px 0 4px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th{font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);text-align:right;padding:8px 7px;border-bottom:1px solid var(--rail);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:14px}
+th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+th[aria-sort] button{color:var(--brass)}
+td{padding:9px 7px;border-bottom:1px solid rgba(27,68,104,.6);text-align:right;white-space:nowrap}
+td:first-child{white-space:normal;min-width:190px}
+th:last-child,td:last-child{padding-right:14px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:rgba(79,208,245,.06)}
+tbody tr.on{background:rgba(79,208,245,.14)}
+.who{display:flex;align-items:center;gap:10px}
+.who .stripe{width:4px;align-self:stretch;min-height:34px;border-radius:2px;background:var(--c);flex:none}
+.who b{font-weight:600;display:block}
+.who small{color:var(--mist);font-size:12.5px}
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:999px;color:var(--c);border:1px solid var(--c)}
+.lv{font-family:var(--mono);font-weight:500;font-size:15px}
+.co{font-family:var(--mono);font-size:12.5px;color:var(--tide);border:1px solid var(--rail);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.muted{color:var(--mist)}
+.empty{padding:22px 14px;color:var(--mist)}
+.crew{padding:12px 14px 14px}
+h2{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mist);margin:0 0 10px}
+.crew ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.crew li{border:1px solid var(--rail);border-radius:8px;padding:9px 11px;display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--deep)}
+.crew li b{font-weight:600}
+.note{font-size:13px;color:var(--mist);max-width:70ch}
+.note b{color:var(--foam);font-weight:600}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}h1{font-size:19px}.chart{position:relative;top:auto}}
+@media (prefers-reduced-motion:no-preference){.mk{transition:box-shadow .15s,opacity .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#0c2743" stroke="#4fd0f5" stroke-width="3"/><g fill="#4fd0f5"><rect x="30" y="18" width="4" height="30" rx="1.5"/><path d="M32 8l5 10H27z"/><path d="M19 15l4 9q1 6 9 7v4q-13-1-14-11z"/><path d="M45 15l-4 9q-1 6-9 7v4q13-1 14-11z"/><rect x="25" y="36" width="14" height="3" rx="1.5"/></g><path d="M9 44q6-5 11.500 0t11.500 0t11.500 0t11.500 0" fill="none" stroke="#e6f7ff" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div>
+        <h1>WATERBOYZ TRIBE TRACKER</h1>
+        <div class="sub"><span id="tribe"></span> on Astraeos</div>
+      </div>
+    </div>
+    <div class="stamp">World as saved <b id="saved"></b> · refreshes about every 15 to 30 minutes</div>
+  </header>
+
+  <div class="counts" id="counts" role="group" aria-label="Show on map and list"></div>
+
+  <main>
+    <section class="panel chart" aria-label="Map">
+      <div class="sea" id="sea"><div class="grid"></div></div>
+      <div class="legend">
+        <span><i class="sq" style="--c:var(--brass)"></i>Survivor</span>
+        <span><i style="--c:var(--tide)"></i>Tame</span>
+        <span><i style="--c:var(--ice)"></i>In a cryopod</span>
+        <span><i style="--c:var(--ember)"></i>Being tamed</span>
+        <span><i style="--c:var(--foam)"></i>Raft</span>
+      </div>
+      <div class="here" id="here">Tap a marker to see what is there. A number on a marker means that many things share the spot.</div>
+    </section>
+
+    <div class="side">
+      <section class="panel" aria-label="Creatures">
+        <div class="bar">
+          <input id="q" type="search" placeholder="Search name, creature or owner" aria-label="Search name, creature or owner">
+          <span class="cnt" id="cnt"></span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr id="head"></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty" hidden>Nothing matches. Clear the search or pick another group above.</div>
+        </div>
+      </section>
+
+      <section class="panel crew" aria-label="Survivors">
+        <h2>Survivors</h2>
+        <ul id="crew"></ul>
+      </section>
+
+      <p class="note"><b>Being tamed</b> means someone fed it by hand and the tame was never finished. It still belongs to the wild until it is. <b>In a cryopod</b> shows where the cryopod is stored, with stat points taken from the pod. Stat columns count level-up points, wild and tamed together.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+const KIND={
+  tame:{label:'Tames',one:'Tame',c:'var(--tide)'},
+  stored:{label:'In cryopods',one:'In a cryopod',c:'var(--ice)'},
+  taming:{label:'Being tamed',one:'Being tamed',c:'var(--ember)'},
+  raft:{label:'Rafts',one:'Raft',c:'var(--foam)'}
+};
+const REGIONS=[['PHOKINTOS',14,24],['KORINTHOS',36,20],['LEMNOKIS',15,80],['HELIANTHOS',41,86],['THEROKIS',52,60],['PYRANTHOS',84,60],['ABYSSANTHOS',84,14]];
+const COLS=[['species','Creature',false],['level','Level',true],['where','Where',false],['health','Health',true],['melee','Melee',true],['weight','Weight',true],['imprint','Imprint',true]];
+let DATA=null, show='all', sortKey='level', sortDir=-1, picked=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;d.rows.forEach((r,i)=>r.id=i);start();})
+  .catch(()=>{$('here').textContent='The data file did not load. Reload the page.';});
+
+function start(){
+  $('tribe').textContent=DATA.tribe;
+  $('saved').textContent=new Date(DATA.saved).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const sea=$('sea');
+  for(let v=10;v<=90;v+=10){
+    sea.insertAdjacentHTML('beforeend',`<span class="tick x" style="left:${v}%">${v}</span><span class="tick y" style="top:${v}%">${v}</span>`);
+  }
+  REGIONS.forEach(([n,la,lo])=>sea.insertAdjacentHTML('beforeend',`<span class="region" style="top:${la}%;left:${lo}%">${n}</span>`));
+  $('crew').innerHTML=DATA.survivors.slice().sort((a,b)=>b.level-a.level).map(s=>`<li><span><b>${esc(s.name)}</b><br><small class="muted">Level ${s.level}</small></span><span class="co">${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}</span></li>`).join('');
+  $('head').innerHTML=COLS.map(([k,l])=>`<th data-k="${k}"><button type="button" data-k="${k}">${l}</button></th>`).join('');
+  $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=(k==='species'||k==='where')?1:-1;}draw();});
+  $('q').addEventListener('input',draw);
+  chips();draw();
+}
+function chips(){
+  const n=k=>DATA.rows.filter(r=>r.kind===k).length;
+  const items=[['all','Everything',DATA.rows.length,'var(--mist)']].concat(Object.keys(KIND).map(k=>[k,KIND[k].label,n(k),KIND[k].c]));
+  $('counts').innerHTML=items.map(([k,l,c,col])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${show===k}" style="--c:${col}"><span class="dot"></span>${l}<span class="n">${c}</span></button>`).join('');
+  $('counts').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;show=b.dataset.k;picked=null;chips();draw();};
+}
+function visible(){
+  const q=$('q').value.trim().toLowerCase();
+  return DATA.rows.filter(r=>(show==='all'||r.kind===show)&&(!q||[r.species,r.name,r.by,KIND[r.kind].one].join(' ').toLowerCase().includes(q)));
+}
+function val(r,k){ if(k==='where')return r.lat*1000+r.lon; if(k==='species')return (r.name||r.species).toLowerCase(); const v=r[k]; return v==null?-1:v; }
+function draw(){
+  const rows=visible().sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return (x<y?-1:x>y?1:0)*sortDir||b.id-a.id;});
+  document.querySelectorAll('#head th').forEach(th=>{if(th.dataset.k===sortKey)th.setAttribute('aria-sort',sortDir>0?'ascending':'descending');else th.removeAttribute('aria-sort');});
+  const num=v=>v==null?'<span class="muted">–</span>':v;
+  $('rows').innerHTML=rows.map(r=>{
+    const k=KIND[r.kind];
+    const sub=[r.name?esc(r.species):'',(r.sex||'').toLowerCase(),r.by?'by '+esc(r.by):'',r.baby?'baby':''].filter(Boolean).join(' · ');
+    return `<tr tabindex="0" data-id="${r.id}" class="${picked&&picked.includes(r.id)?'on':''}" style="--c:${k.c}">
+      <td><div class="who"><span class="stripe"></span><span><b>${esc(r.name||r.species)}</b><small>${sub?sub+' · ':''}<span class="pill">${k.one}</span></small></span></div></td>
+      <td class="lv">${num(r.level)}</td>
+      <td><span class="co">${r.lat.toFixed(1)}, ${r.lon.toFixed(1)}</span></td>
+      <td>${num(r.health)}</td><td>${num(r.melee)}</td><td>${num(r.weight)}</td>
+      <td>${r.imprint?r.imprint+'%':'<span class="muted">–</span>'}</td></tr>`;
+  }).join('');
+  $('empty').hidden=rows.length>0;
+  $('cnt').textContent=rows.length+' shown';
+  $('rows').onclick=e=>{const tr=e.target.closest('tr');if(tr)pick([+tr.dataset.id]);};
+  $('rows').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const tr=e.target.closest('tr');if(tr){e.preventDefault();pick([+tr.dataset.id]);}}};
+  markers(rows);
+}
+function markers(rows){
+  const sea=$('sea');
+  sea.querySelectorAll('.mk,.tag').forEach(n=>n.remove());
+  const groups=[];
+  rows.forEach(r=>{
+    let g=groups.find(g=>Math.hypot(g.lat-r.lat,g.lon-r.lon)<1.6);
+    if(!g){g={lat:r.lat,lon:r.lon,items:[]};groups.push(g);}
+    g.items.push(r);
+  });
+  const order=['tame','stored','taming','raft'];
+  groups.forEach(g=>{
+    const kind=order.find(k=>g.items.some(i=>i.kind===k));
+    const ids=g.items.map(i=>i.id);
+    const b=document.createElement('button');
+    b.type='button';b.className='mk'+(picked&&ids.some(i=>picked.includes(i))?' on':'')+(picked&&!ids.some(i=>picked.includes(i))?' dim':'');
+    b.style.cssText=`top:${g.lat}%;left:${g.lon}%;--c:${KIND[kind].c}`;
+    b.textContent=g.items.length>1?g.items.length:'';
+    b.setAttribute('aria-label',g.items.length+' at '+g.lat.toFixed(1)+', '+g.lon.toFixed(1));
+    b.onclick=()=>pick(ids);
+    sea.appendChild(b);
+  });
+  DATA.survivors.forEach(s=>{
+    sea.insertAdjacentHTML('beforeend',`<span class="mk sv" style="top:${s.lat}%;left:${s.lon}%;--c:var(--brass);cursor:default" title="${esc(s.name)}"><span></span></span><span class="tag" style="top:${s.lat}%;left:${s.lon}%">${esc(s.name)}</span>`);
+  });
+}
+function pick(ids){
+  picked=(picked&&picked.length===ids.length&&picked.every(i=>ids.includes(i)))?null:ids;
+  draw();
+  const here=$('here');
+  if(!picked){here.textContent='Tap a marker to see what is there. A number on a marker means that many things share the spot.';return;}
+  const items=DATA.rows.filter(r=>picked.includes(r.id));
+  const near=DATA.survivors.filter(s=>Math.hypot(s.lat-items[0].lat,s.lon-items[0].lon)<2).map(s=>s.name);
+  here.innerHTML=`<b>${items[0].lat.toFixed(1)}, ${items[0].lon.toFixed(1)}</b> · `+items.map(r=>esc(r.name||r.species)+(r.level?' '+r.level:'')+' ('+KIND[r.kind].one.toLowerCase()+')').join(', ')+(near.length?'. Survivor here: '+near.map(esc).join(', ')+'.':'.');
+  const tr=document.querySelector('#rows tr.on');
+  if(tr&&ids.length===1&&document.activeElement!==tr){}
+}
+</script>
+</body>
+</html>
