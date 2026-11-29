@@ -24,10 +24,41 @@ def nice(cls):
     return re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", s).strip() or "Unknown"
 
 
+class TlsFtp(ftplib.FTP_TLS):
+    """FTP over TLS that reuses the control connection's TLS session for file transfers (many servers require it)."""
+
+    def ntransfercmd(self, cmd, rest=None):
+        conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
+        if self._prot_p:
+            conn = self.context.wrap_socket(conn, server_hostname=self.host, session=self.sock.session)
+        return conn, size
+
+
+def ftp_connect(host, port, user, password):
+    """The server insists on TLS. Check its certificate if we can; if it cannot be checked
+    (self-signed, or we connect by IP address), still encrypt but say so in the log."""
+    import ssl
+    last = None
+    for verify in (True, False):
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        if not verify:
+            ctx.verify_mode = ssl.CERT_NONE
+        try:
+            ftp = TlsFtp(context=ctx); ftp.connect(host, port, timeout=60)
+            ftp.auth(); ftp.login(user, password); ftp.prot_p(); ftp.set_pasv(True)
+            print("FTP: connected over TLS,", "certificate checked" if verify else "certificate NOT checked (encrypted only)")
+            return ftp
+        except ssl.SSLCertVerificationError as e:
+            last = e
+            print("FTP: could not check the server's certificate:", getattr(e, "verify_message", e))
+            continue
+    raise last
+
+
 def ftp_fetch(dest):
-    host = os.environ["FTP_HOST"]; port = int(os.environ.get("FTP_PORT", "21"))
-    ftp = ftplib.FTP(); ftp.connect(host, port, timeout=60)
-    ftp.login(os.environ["FTP_USER"], os.environ["FTP_PASS"])
+    host = os.environ["FTP_HOST"]; port = int(os.environ.get("FTP_PORT") or "21")
+    ftp = ftp_connect(host, port, os.environ["FTP_USER"], os.environ["FTP_PASS"])
     want = os.environ.get("FTP_DIR", "")
     candidates = [want] if want else []
     candidates += ["ShooterGame/Saved", "/ShooterGame/Saved"]
