@@ -108,7 +108,7 @@ h2{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.16e
         <div class="sub"><span id="tribe"></span> on Astraeos</div>
       </div>
     </div>
-    <div class="stamp">World as saved <b id="saved"></b> · refreshes about every 15 to 30 minutes</div>
+    <div class="stamp">World as saved <b id="saved"></b> · <span id="fresh">updates on its own</span></div>
   </header>
 
   <div class="counts" id="counts" role="group" aria-label="Show on map and list"></div>
@@ -164,22 +164,46 @@ let DATA=null, show='all', sortKey='level', sortDir=-1, picked=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;d.rows.forEach((r,i)=>r.id=i);start();})
-  .catch(()=>{$('here').textContent='The data file did not load. Reload the page.';});
+let ready=false, lastBuilt=null, lastCheck=null;
+function load(){
+  return fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+    lastCheck=Date.now();
+    const stamp=d.built||d.saved;
+    if(stamp===lastBuilt){fresh();return;}
+    lastBuilt=stamp; d.rows.forEach((r,i)=>r.id=i); DATA=d; picked=null;
+    if(!ready){ready=true;start();}else{render();}
+    fresh();
+  }).catch(()=>{ if(!ready)$('here').textContent='The data file did not load. Reload the page.'; fresh(true); });
+}
+function fresh(failed){
+  const el=$('fresh'); if(!el)return;
+  if(failed&&ready){el.textContent='could not check for new data, will retry';return;}
+  if(!lastCheck)return;
+  const m=Math.round((Date.now()-lastCheck)/60000);
+  el.textContent='updates on its own · checked '+(m<1?'just now':m+' min ago');
+}
+load();
+setInterval(load, 3*60*1000);
+setInterval(()=>fresh(), 30*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 
-function start(){
+function render(){
   $('tribe').textContent=DATA.tribe;
   $('saved').textContent=new Date(DATA.saved).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  $('crew').innerHTML=DATA.survivors.slice().sort((a,b)=>b.level-a.level).map(s=>`<li><span><b>${esc(s.name)}</b><br><small class="muted">Level ${s.level}</small></span><span class="co">${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}</span></li>`).join('');
+  chips();draw();
+  $('here').textContent='Tap a marker to see what is there. A number on a marker means that many things share the spot.';
+}
+function start(){
   const sea=$('sea');
   for(let v=10;v<=90;v+=10){
     sea.insertAdjacentHTML('beforeend',`<span class="tick x" style="left:${v}%">${v}</span><span class="tick y" style="top:${v}%">${v}</span>`);
   }
   REGIONS.forEach(([n,la,lo])=>sea.insertAdjacentHTML('beforeend',`<span class="region" style="top:${la}%;left:${lo}%">${n}</span>`));
-  $('crew').innerHTML=DATA.survivors.slice().sort((a,b)=>b.level-a.level).map(s=>`<li><span><b>${esc(s.name)}</b><br><small class="muted">Level ${s.level}</small></span><span class="co">${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}</span></li>`).join('');
   $('head').innerHTML=COLS.map(([k,l])=>`<th data-k="${k}"><button type="button" data-k="${k}">${l}</button></th>`).join('');
   $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=(k==='species'||k==='where')?1:-1;}draw();});
   $('q').addEventListener('input',draw);
-  chips();draw();
+  render();
 }
 function chips(){
   const n=k=>DATA.rows.filter(r=>r.kind===k).length;
@@ -233,8 +257,11 @@ function markers(rows){
     b.onclick=()=>pick(ids);
     sea.appendChild(b);
   });
+  const placed=[];
   DATA.survivors.forEach(s=>{
-    sea.insertAdjacentHTML('beforeend',`<span class="mk sv" style="top:${s.lat}%;left:${s.lon}%;--c:var(--brass);cursor:default" title="${esc(s.name)}"><span></span></span><span class="tag" style="top:${s.lat}%;left:${s.lon}%">${esc(s.name)}</span>`);
+    const near=placed.filter(p=>Math.hypot(p.lat-s.lat,p.lon-s.lon)<2.5);
+    const anchor=near.length?near[0]:s, n=near.length; placed.push(s);
+    sea.insertAdjacentHTML('beforeend',`<span class="mk sv" style="top:${s.lat}%;left:${s.lon}%;--c:var(--brass);cursor:default" title="${esc(s.name)}"><span></span></span><span class="tag" style="top:${anchor.lat}%;left:${anchor.lon}%;margin-top:${n*14}px">${esc(s.name)}</span>`);
   });
 }
 function pick(ids){
