@@ -57,8 +57,9 @@ def ftp_connect(host, port, user, password):
 
 
 def ftp_fetch(dest):
-    host = os.environ["FTP_HOST"]; port = int(os.environ.get("FTP_PORT") or "21")
-    ftp = ftp_connect(host, port, os.environ["FTP_USER"], os.environ["FTP_PASS"])
+    # Values pasted into settings often carry a stray space or line break; drop it.
+    host = os.environ["FTP_HOST"].strip(); port = int((os.environ.get("FTP_PORT") or "21").strip())
+    ftp = ftp_connect(host, port, os.environ["FTP_USER"].strip(), os.environ["FTP_PASS"].strip())
     want = os.environ.get("FTP_DIR", "")
     candidates = [want] if want else []
     candidates += ["ShooterGame/Saved", "/ShooterGame/Saved"]
