@@ -191,7 +191,26 @@ def build(save_path, saved_at):
             la, lo = ll(o.location)
             rows.append(dict(kind="raft", species="Raft", name="", sex="", level=None, lat=la, lon=lo))
 
-    return dict(server="Waterboyz", map="Astraeos", tribe=TRIBE_NAME,
+    # bases: groups of the tribe's structures
+    pts = []
+    try:
+        for o in s.get_structures():
+            if o.has_location and tribe_id is not None and pv(o, "TargetingTeam") == tribe_id and str(o.class_name) != "Raft_BP_C":
+                l = o.location
+                pts.append((l.y / mc.lat_div + mc.lat_shift, l.x / mc.lon_div + mc.lon_shift))
+    except Exception as e:
+        print("bases skipped:", e)
+    groups = []
+    for la, lo in pts:
+        for g in groups:
+            if abs(g[0] / g[2] - la) < 2.0 and abs(g[1] / g[2] - lo) < 2.0:
+                g[0] += la; g[1] += lo; g[2] += 1; break
+        else:
+            groups.append([la, lo, 1])
+    bases = sorted((dict(lat=round(g[0] / g[2], 1), lon=round(g[1] / g[2], 1), structures=g[2]) for g in groups if g[2] >= 15),
+                   key=lambda b: -b["structures"])
+
+    return dict(server="Waterboyz", map="Astraeos", tribe=TRIBE_NAME, bases=bases,
                 saved=(saved_at or datetime.datetime.now(datetime.timezone.utc)).isoformat(timespec="seconds"),
                 built=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                 rows=rows, survivors=survivors)
