@@ -4,277 +4,414 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waterboyz Tribe Tracker</title>
+<meta name="description" content="Where the tribe's survivors, tames, cryopods and rafts are on the Waterboyz ARK server.">
+<meta name="theme-color" content="#06141f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Waterboyz">
+<meta property="og:title" content="Waterboyz Tribe Tracker">
+<meta property="og:description" content="Live map of our survivors, tames, cryopods and rafts on Astraeos.">
+<meta property="og:image" content="https://nikemike09.github.io/waterboyz-tribe-tracker/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: chart table. Sea chart on the left, the roster on the right, one strip of counts above both. Single theme by choice: deep-water navy. */
+/* Layout idea: a sea chart you hold in one hand. The chart is the page; three tabs at the thumb (Map, Dinos, Tribe);
+   details rise from the bottom. Wide screens put the chart beside the lists. Single theme by choice: deep water. */
 :root{
-  color-scheme: dark;
-  --deep:#06172b;      /* page */
-  --hull:#0c2743;      /* panels */
-  --rail:#1b4468;      /* lines */
-  --foam:#e6f7ff;      /* text */
-  --mist:#8fb2cc;      /* quiet text */
-  --tide:#4fd0f5;      /* accent: tames */
-  --brass:#f2c14e;     /* survivors and bases */
-  --ice:#b9a6ff;       /* in a cryopod */
-  --ember:#ff9a5a;     /* being tamed */
-  --display:"Poppins","Segoe UI",system-ui,sans-serif;
-  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+  --abyss:#06141f; --hull:#0c2132; --plank:#143047; --line:#24495f;
+  --foam:#eef6f8; --mist:#94b1c1;
+  --brass:#f1c05a;  /* survivors, bases, the one accent */
+  --tide:#62d2f0;   /* tames */
+  --ice:#b9a8ff;    /* in a cryopod */
+  --ember:#ff9a62;  /* being tamed */
+  --sail:#f3ead2;   /* rafts */
+  --display:"Cinzel","Times New Roman",serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --num:"Barlow Condensed","Barlow","Segoe UI",sans-serif;
+  --nav:62px;
 }
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--deep);color:var(--foam);font-family:var(--body);font-size:15px;line-height:1.45}
-.wrap{max-width:1280px;margin:0 auto;padding:20px 18px 40px;display:flex;flex-direction:column;gap:16px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:12px}
-.brand svg{width:44px;height:44px;flex:none}
-h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.04em;margin:0;text-wrap:balance}
-.sub{color:var(--mist);font-size:13px}
-.stamp{font-family:var(--mono);font-size:12.5px;color:var(--mist);border:1px solid var(--rail);border-radius:6px;padding:7px 10px;background:var(--hull)}
-.stamp b{color:var(--foam);font-weight:500}
-.counts{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:inherit;color:var(--foam);background:var(--hull);border:1px solid var(--rail);border-radius:999px;padding:6px 13px 6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}
-.chip .n{font-family:var(--mono);font-weight:500}
-.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.chip[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
-.chip:focus-visible,th button:focus-visible,tr:focus-visible,input:focus-visible,.mk:focus-visible{outline:2px solid var(--foam);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;align-items:start}
-.panel{background:var(--hull);border:1px solid var(--rail);border-radius:10px}
-.chart{padding:26px 14px 14px 34px;position:sticky;top:12px}
-.sea{position:relative;aspect-ratio:1/1;border:1px solid var(--rail);border-radius:4px;background:#0a2440 url(map.jpg) center/100% 100% no-repeat;overflow:visible}
-.grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(230,247,255,.09) 1px,transparent 1px),linear-gradient(to bottom,rgba(230,247,255,.09) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
-.tick{position:absolute;font-family:var(--mono);font-size:10.5px;color:var(--mist)}
-.tick.x{top:-17px;transform:translateX(-50%)}
-.tick.y{left:-24px;transform:translateY(-50%)}
-.region{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.22em;color:rgba(230,247,255,.42);pointer-events:none;white-space:nowrap}
-.mk{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;padding:0 5px;border-radius:11px;border:2px solid var(--deep);background:var(--c);color:#04121f;font-family:var(--mono);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 1px var(--c),0 0 10px -1px var(--c)}
-.mk{z-index:2}
-.mk.sv{border-radius:3px;min-width:12px;width:12px;height:12px;padding:0;z-index:3;transform:translate(-50%,-50%) translate(13px,-13px) rotate(45deg)}
-.mk.sv span{transform:rotate(-45deg)}
-.mk.on{box-shadow:0 0 0 3px var(--foam),0 0 14px 2px var(--c);z-index:5}
-.mk.dim{opacity:.22}
-.tag{position:absolute;z-index:3;transform:translate(24px,-50%) translateY(-13px);font-size:11.5px;font-weight:600;color:var(--brass);text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;white-space:nowrap}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;color:var(--mist)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
-.legend i.sq{border-radius:2px;transform:rotate(45deg)}
-.here{margin-top:10px;font-size:13px;min-height:40px;color:var(--mist)}
-.here b{color:var(--foam);font-weight:600}
-.side{display:flex;flex-direction:column;gap:16px;min-width:0}
-.bar{display:flex;gap:10px;padding:12px 12px 0;flex-wrap:wrap;align-items:center}
-.bar input{flex:1 1 200px;font:inherit;color:var(--foam);background:var(--deep);border:1px solid var(--rail);border-radius:6px;padding:8px 10px}
-.bar input::placeholder{color:var(--mist)}
-.bar .cnt{font-family:var(--mono);font-size:12.5px;color:var(--mist)}
-.scroll{overflow-x:auto;padding:6px 0 4px}
-table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
-th{font-family:var(--display);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);text-align:right;padding:8px 7px;border-bottom:1px solid var(--rail);white-space:nowrap}
-th:first-child,td:first-child{text-align:left;padding-left:14px}
-th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-th[aria-sort] button{color:var(--brass)}
-td{padding:9px 7px;border-bottom:1px solid rgba(27,68,104,.6);text-align:right;white-space:nowrap}
-td:first-child{white-space:normal;min-width:190px}
-th:last-child,td:last-child{padding-right:14px}
-tbody tr{cursor:pointer}
-tbody tr:hover{background:rgba(79,208,245,.06)}
-tbody tr.on{background:rgba(79,208,245,.14)}
-.who{display:flex;align-items:center;gap:10px}
-.who .stripe{width:4px;align-self:stretch;min-height:34px;border-radius:2px;background:var(--c);flex:none}
-.who b{font-weight:600;display:block}
-.who small{color:var(--mist);font-size:12.5px}
-.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:999px;color:var(--c);border:1px solid var(--c)}
-.lv{font-family:var(--mono);font-weight:500;font-size:15px}
-.co{font-family:var(--mono);font-size:12.5px;color:var(--tide);border:1px solid var(--rail);border-radius:4px;padding:2px 6px;white-space:nowrap}
-.muted{color:var(--mist)}
-.empty{padding:22px 14px;color:var(--mist)}
-.crew{padding:12px 14px 14px}
-h2{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mist);margin:0 0 10px}
-.crew ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
-.crew li{border:1px solid var(--rail);border-radius:8px;padding:9px 11px;display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--deep)}
-.crew li b{font-weight:600}
-.note{font-size:13px;color:var(--mist);max-width:70ch}
+html,body{margin:0;height:100%}
+body{background:var(--abyss);color:var(--foam);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+svg.i{width:1em;height:1em;fill:currentColor;flex:none}
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--hull)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:36px;height:36px;border-radius:50%}
+.brand b{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.08em;display:block;line-height:1.1}
+.brand small{color:var(--mist);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{font-family:var(--num);font-size:14px;color:var(--mist);text-align:right;line-height:1.15;white-space:nowrap}
+.live b{color:var(--foam);font-weight:600;font-size:16px;display:block}
+.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#58d68d;margin-right:6px;vertical-align:1px}
+.live.stale i{background:var(--ember)}
+
+main{flex:1;display:block;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px))}
+.view{display:none}
+.view.on{display:block}
+h2{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.16em;color:var(--brass);margin:0 0 10px;text-wrap:balance}
+
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;min-height:38px;padding:0 13px 0 10px;border-radius:19px;border:1px solid var(--line);background:var(--hull);cursor:pointer;font-size:14.5px;white-space:nowrap}
+.chip svg{font-size:16px;color:var(--c)}
+.chip span{font-family:var(--num);font-weight:600;font-size:15px;color:var(--mist)}
+.chip[aria-pressed="true"]{background:var(--plank);border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.chip[aria-pressed="true"] span{color:var(--foam)}
+
+/* chart */
+.chart{position:relative;margin:0 auto;width:100%;max-width:760px;aspect-ratio:1/1;overflow:hidden;background:#0a2238;touch-action:none;user-select:none;-webkit-user-select:none;border-block:1px solid var(--line)}
+.layer{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+.layer>img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.grat{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(238,246,248,.10) 1px,transparent 1px),linear-gradient(to bottom,rgba(238,246,248,.10) 1px,transparent 1px);background-size:10% 10%;pointer-events:none}
+.region{position:absolute;transform:translate(-50%,-50%) scale(var(--ks,1));font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:.26em;color:rgba(255,250,232,.78);text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.55);pointer-events:none;white-space:nowrap}
+.pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;cursor:pointer;transform:scale(var(--ki,1));display:grid;place-items:center}
+.pin .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--abyss);border:2px solid var(--c);color:var(--c);font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.pin .n{position:absolute;top:2px;right:1px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--c);color:#06141f;font-family:var(--num);font-weight:600;font-size:13px;line-height:18px;text-align:center}
+.pin.sel .dot{background:var(--c);color:#06141f;box-shadow:0 0 0 3px var(--foam),0 2px 8px rgba(0,0,0,.6)}
+.pin.dim{opacity:.35}
+.pin.base .dot{width:22px;height:22px;font-size:12px;border-radius:6px;border-width:1.5px;opacity:.95}
+.pin.who .dot{background:var(--brass);color:#06141f;border-color:#06141f}
+.pin.who .n{background:var(--foam)}
+.pin:focus-visible .dot,.chip:focus-visible,.tab:focus-visible,.card:focus-visible,.zoom button:focus-visible,.shut:focus-visible,select:focus-visible,input:focus-visible,.row:focus-visible{outline:2px solid var(--foam);outline-offset:2px}
+.name{position:absolute;line-height:1.15;transform:scale(var(--ki,1)) translate(20px,-50%);transform-origin:0 0;font-weight:600;font-size:13px;color:var(--brass);text-shadow:0 1px 2px #000,0 0 6px #000;white-space:nowrap;pointer-events:none}
+.axis{position:absolute;font-family:var(--num);font-size:11px;color:rgba(238,246,248,.6);pointer-events:none;text-shadow:0 1px 2px #000}
+.axis.x{top:3px;transform:translateX(-50%)}
+.axis.y{left:4px;transform:translateY(-50%)}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:rgba(12,33,50,.92);font-size:20px;cursor:pointer;display:grid;place-items:center}
+.hint{padding:12px 16px 0;color:var(--mist);font-size:14px;max-width:760px;margin:0 auto}
+
+/* sheet */
+.sheet{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom,0px));z-index:20;background:var(--hull);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:52vh;overflow:auto;padding:12px 16px 14px;display:none}
+.sheet.on{display:block}
+.sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sheet header b{font-family:var(--num);font-weight:600;font-size:17px;letter-spacing:.02em}
+.shut{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--plank);cursor:pointer;font-size:18px;display:grid;place-items:center}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(36,73,95,.7);width:100%;background:none;border-inline:0;border-bottom:0;text-align:left;cursor:default}
+.badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--c);color:var(--c);font-size:18px;flex:none;background:var(--abyss)}
+.t{min-width:0;flex:1}
+.t>b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t>small{display:block;color:var(--mist);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv{font-family:var(--num);font-weight:600;font-size:22px;line-height:1;text-align:right;flex:none}
+.lv small{display:block;font-size:11px;font-weight:500;color:var(--mist);letter-spacing:.08em}
+.stats{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-family:var(--num);font-size:14px;color:var(--mist)}
+.stats b{color:var(--foam);font-weight:600;font-size:15px;margin-left:4px}
+
+/* dinos */
+.tools{display:flex;gap:8px;padding:12px 16px 0}
+.tools input,.tools select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--hull);color:var(--foam);font:inherit;padding:0 12px}
+.tools input{flex:1;min-width:0}
+.tools input::placeholder{color:var(--mist)}
+.list{display:grid;gap:8px;padding:4px 16px 16px;grid-template-columns:minmax(0,1fr)}
+.card{display:block;width:100%;text-align:left;background:var(--hull);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:11px 12px;cursor:pointer}
+.card .head{display:flex;align-items:center;gap:12px}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.loc{font-family:var(--num);font-size:15px;font-weight:500;color:var(--tide);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.none{padding:26px 16px;color:var(--mist)}
+.count{padding:8px 16px 0;color:var(--mist);font-size:13.5px}
+
+/* tribe */
+.pad{padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.tile{background:var(--hull);border:1px solid var(--line);border-radius:12px;padding:10px 10px 9px}
+.tile b{font-family:var(--num);font-weight:600;font-size:28px;line-height:1;display:block;color:var(--c,var(--foam))}
+.tile span{font-size:13px;color:var(--mist)}
+.block{margin-bottom:20px}
+.block .row{cursor:pointer}
+.note{color:var(--mist);font-size:14px;max-width:62ch}
 .note b{color:var(--foam);font-weight:600}
-@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}h1{font-size:19px}.chart{position:relative;top:auto}}
-@media (prefers-reduced-motion:no-preference){.mk{transition:box-shadow .15s,opacity .15s}}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(3,1fr);background:var(--hull);border-top:1px solid var(--line)}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mist);font-size:12.5px;font-weight:500;letter-spacing:.04em;cursor:pointer}
+.tab svg{font-size:22px}
+.tab[aria-current="page"]{color:var(--brass)}
+
+@media (min-width:980px){
+  main{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:0 24px;max-width:1320px;margin:0 auto;padding:18px 20px 30px;align-items:start}
+  .view{display:block}
+  #v-map{position:sticky;top:14px}
+  #v-dinos{grid-column:2}
+  #v-tribe{grid-column:2}
+  .tabs{display:none}
+  .chart{border:1px solid var(--line);border-radius:12px}
+  .chips{padding-inline:0}
+  .hint{padding-inline:0}
+  .sheet{position:static;display:none;max-height:none;border:1px solid var(--line);border-radius:12px;margin-top:12px;box-shadow:none}
+  .sheet.on{display:block}
+  .tools,.list,.count{padding-inline:0}
+  .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .pad{padding:20px 0 0}
+  .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:no-preference){.layer.glide{transition:transform .28s ease}.pin .dot{transition:box-shadow .15s}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#0c2743" stroke="#4fd0f5" stroke-width="3"/><g fill="#4fd0f5"><rect x="30" y="18" width="4" height="30" rx="1.5"/><path d="M32 8l5 10H27z"/><path d="M19 15l4 9q1 6 9 7v4q-13-1-14-11z"/><path d="M45 15l-4 9q-1 6-9 7v4q13-1 14-11z"/><rect x="25" y="36" width="14" height="3" rx="1.5"/></g><path d="M9 44q6-5 11.500 0t11.500 0t11.500 0t11.500 0" fill="none" stroke="#e6f7ff" stroke-width="2.5" stroke-linecap="round"/></svg>
-      <div>
-        <h1>WATERBOYZ TRIBE TRACKER</h1>
-        <div class="sub"><span id="tribe"></span> on Astraeos</div>
-      </div>
-    </div>
-    <div class="stamp">World as saved <b id="saved"></b> · <span id="fresh">updates on its own</span></div>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tame" viewBox="0 0 24 24"><path d="M12 12.600c-2.900 0-5.200 2.300-5.200 4.500 0 1.500 1.100 2.300 2.500 2.300 1 0 1.700-.500 2.700-.500s1.700.500 2.700.500c1.400 0 2.500-.800 2.500-2.300 0-2.200-2.300-4.500-5.200-4.500z"/><circle cx="6.300" cy="10.300" r="2"/><circle cx="9.900" cy="6.400" r="2"/><circle cx="14.100" cy="6.400" r="2"/><circle cx="17.700" cy="10.300" r="2"/></symbol>
+  <symbol id="i-stored" viewBox="0 0 24 24"><path d="M12 2.500v19M3.800 7.200l16.400 9.600M20.200 7.200L3.800 16.800M9.500 3.800L12 6.200l2.500-2.400M9.500 20.200l2.500-2.400 2.500 2.400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-taming" viewBox="0 0 24 24"><path d="M12 20.500s-7.500-4.700-7.500-10.100C4.500 7.800 6.500 5.800 9 5.800c1.200 0 2.300.600 3 1.500.700-.900 1.800-1.500 3-1.500 2.500 0 4.500 2 4.500 4.600 0 5.400-7.500 10.100-7.500 10.100z"/></symbol>
+  <symbol id="i-raft" viewBox="0 0 24 24"><path d="M2.500 15.500h19l-2.800 4.500H5.300zM11 3.500v10.500H5.500zM12.800 6v8h5.700z"/></symbol>
+  <symbol id="i-who" viewBox="0 0 24 24"><circle cx="12" cy="7.200" r="3.700"/><path d="M4.800 20.500c0-4.100 3.200-7.100 7.200-7.100s7.200 3 7.200 7.100z"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><path d="M3.500 11.300L12 4l8.500 7.300V20h-5.800v-5.300H9.300V20H3.500z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4.200L3.500 6.300v13.500L9 17.700l6 2.100 5.500-2.100V4.200L15 6.300zM9.800 6.100l4.400 1.500v10.300l-4.400-1.500z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3h1.800v18H5zM8 4.500h11l-2.700 4 2.700 4H8z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2.500c-3.700 0-6.500 2.800-6.500 6.400 0 4.700 6.500 12.600 6.500 12.600s6.500-7.900 6.500-12.600c0-3.600-2.800-6.400-6.500-6.400zm0 9a2.600 2.600 0 110-5.200 2.600 2.600 0 010 5.200z"/></symbol>
+</svg>
 
-  <div class="counts" id="counts" role="group" aria-label="Show on map and list"></div>
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <img src="icon.png" alt="">
+      <div><b>WATERBOYZ</b><small id="tribe">Tribe tracker</small></div>
+    </div>
+    <div class="live" id="live"><b id="saved">–</b><span id="fresh">loading</span></div>
+  </div>
 
   <main>
-    <section class="panel chart" aria-label="Map">
-      <div class="sea" id="sea"><div class="grid"></div></div>
-      <div class="legend">
-        <span><i class="sq" style="--c:var(--brass)"></i>Survivor</span>
-        <span><i style="--c:var(--tide)"></i>Tame</span>
-        <span><i style="--c:var(--ice)"></i>In a cryopod</span>
-        <span><i style="--c:var(--ember)"></i>Being tamed</span>
-        <span><i style="--c:var(--foam)"></i>Raft</span>
+    <section class="view on" id="v-map" aria-label="Map">
+      <div class="chips" id="chips" role="group" aria-label="Show on the map"></div>
+      <div class="chart" id="chart">
+        <div class="layer" id="layer">
+          <img src="map.jpg" alt="Map of Astraeos">
+          <div class="grat"></div>
+        </div>
+        <div class="zoom">
+          <button type="button" id="zin" aria-label="Zoom in">+</button>
+          <button type="button" id="zout" aria-label="Zoom out">−</button>
+          <button type="button" id="zfit" aria-label="Show the whole map"><svg class="i"><use href="#i-map"/></svg></button>
+        </div>
       </div>
-      <div class="here" id="here">Tap a marker to see what is there. A number on a marker means that many things share the spot.</div>
+      <p class="hint" id="hint">Tap a marker to see what is there. Pinch or use + to zoom in.</p>
+      <div class="sheet" id="sheet" role="dialog" aria-label="What is here"></div>
     </section>
 
-    <div class="side">
-      <section class="panel" aria-label="Creatures">
-        <div class="bar">
-          <input id="q" type="search" placeholder="Search name, creature or owner" aria-label="Search name, creature or owner">
-          <span class="cnt" id="cnt"></span>
-        </div>
-        <div class="scroll">
-          <table>
-            <thead><tr id="head"></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-          <div class="empty" id="empty" hidden>Nothing matches. Clear the search or pick another group above.</div>
-        </div>
-      </section>
+    <section class="view" id="v-dinos" aria-label="Dinos">
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search name, creature or owner" aria-label="Search name, creature or owner">
+        <select id="sort" aria-label="Sort by">
+          <option value="level">Level</option>
+          <option value="name">Name</option>
+          <option value="where">Location</option>
+        </select>
+      </div>
+      <div class="chips" id="chips2" role="group" aria-label="Show in the list"></div>
+      <div class="count" id="count"></div>
+      <div class="list" id="list"></div>
+      <div class="none" id="none" hidden>Nothing matches. Clear the search or pick another group.</div>
+    </section>
 
-      <section class="panel crew" aria-label="Survivors">
-        <h2>Survivors</h2>
-        <ul id="crew"></ul>
-      </section>
-
-      <p class="note"><b>Being tamed</b> means someone fed it by hand and the tame was never finished. It still belongs to the wild until it is. <b>In a cryopod</b> shows where the cryopod is stored, with stat points taken from the pod. Stat columns count level-up points, wild and tamed together.</p>
-    </div>
+    <section class="view" id="v-tribe" aria-label="Tribe">
+      <div class="pad">
+        <div class="tiles" id="tiles"></div>
+        <div class="block"><h2>SURVIVORS</h2><div id="crew"></div></div>
+        <div class="block"><h2>BASES</h2><div id="bases"></div></div>
+        <p class="note"><b>Being tamed</b> means someone fed it by hand and the tame was never finished, so it still belongs to the wild. <b>In a cryopod</b> shows where the pod is stored. Health, melee and weight count level-up points, wild and tamed together. The map updates on its own from the server's saves, about every 15 minutes.</p>
+      </div>
+    </section>
   </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" class="tab" data-v="map"><svg class="i"><use href="#i-map"/></svg>Map</button>
+    <button type="button" class="tab" data-v="dinos"><svg class="i"><use href="#i-tame"/></svg>Dinos</button>
+    <button type="button" class="tab" data-v="tribe"><svg class="i"><use href="#i-flag"/></svg>Tribe</button>
+  </nav>
 </div>
 
 <script>
 const KIND={
   tame:{label:'Tames',one:'Tame',c:'var(--tide)'},
-  stored:{label:'In cryopods',one:'In a cryopod',c:'var(--ice)'},
+  stored:{label:'Cryopods',one:'In a cryopod',c:'var(--ice)'},
   taming:{label:'Being tamed',one:'Being tamed',c:'var(--ember)'},
-  raft:{label:'Rafts',one:'Raft',c:'var(--foam)'}
+  raft:{label:'Rafts',one:'Raft',c:'var(--sail)'},
+  who:{label:'Survivors',one:'Survivor',c:'var(--brass)'}
 };
-const REGIONS=[['PHOKINTOS',14,24],['KORINTHOS',36,20],['LEMNOKIS',15,80],['HELIANTHOS',41,86],['THEROKIS',52,60],['PYRANTHOS',84,60],['ABYSSANTHOS',84,14]];
-const COLS=[['species','Creature',false],['level','Level',true],['where','Where',false],['health','Health',true],['melee','Melee',true],['weight','Weight',true],['imprint','Imprint',true]];
-let DATA=null, show='all', sortKey='level', sortDir=-1, picked=null;
+const ORDER=['tame','stored','taming','raft'];
+const REGIONS=[['PHOKINTOS',13,23],['KORINTHOS',38,19],['LEMNOKIS',14,82],['HELIANTHOS',42,80],['THEROKIS',60,61],['PYRANTHOS',90,70],['ABYSSANTHOS',85,20]];
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ico=k=>`<svg class="i"><use href="#i-${k}"/></svg>`;
+const ll=o=>o.lat.toFixed(1)+', '+o.lon.toFixed(1);
 
-let ready=false, lastBuilt=null, lastCheck=null;
+let DATA=null, ready=false, lastBuilt=null, lastCheck=null;
+let show='all', picked=null;      // picked: {ids:[...]} | {base:index}; survivor ids are negative
+const item=id=>id>=0?DATA.rows[id]:DATA.survivors[-1-id];
+const view={k:1,x:0,y:0,pad:0};
+
+/* ---------- data ---------- */
 function load(){
   return fetch('data.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
     lastCheck=Date.now();
     const stamp=d.built||d.saved;
-    if(stamp===lastBuilt){fresh();return;}
-    lastBuilt=stamp; d.rows.forEach((r,i)=>r.id=i); DATA=d; picked=null;
-    if(!ready){ready=true;start();}else{render();}
+    if(stamp!==lastBuilt){
+      lastBuilt=stamp; d.rows.forEach((r,i)=>r.id=i); d.survivors.forEach((s,i)=>{s.id=-1-i;s.kind='who';}); d.bases=d.bases||[]; DATA=d; picked=null; closeSheet();
+      if(!ready){ready=true;setup();}
+      render();
+    }
     fresh();
-  }).catch(()=>{ if(!ready)$('here').textContent='The data file did not load. Reload the page.'; fresh(true); });
+  }).catch(()=>{ if(!ready)$('hint').textContent='The data did not load. Check your connection and reload.'; fresh(true); });
 }
 function fresh(failed){
-  const el=$('fresh'); if(!el)return;
-  if(failed&&ready){el.textContent='could not check for new data, will retry';return;}
-  if(!lastCheck)return;
+  const el=$('fresh'); if(!ready){return;}
+  if(failed){el.textContent='could not check, retrying';return;}
   const m=Math.round((Date.now()-lastCheck)/60000);
-  el.textContent='updates on its own · checked '+(m<1?'just now':m+' min ago');
+  el.innerHTML='<i></i>checked '+(m<1?'just now':m+' min ago');
+  const age=(Date.now()-new Date(DATA.saved))/60000;
+  $('live').classList.toggle('stale',age>75);
 }
-load();
-setInterval(load, 3*60*1000);
-setInterval(()=>fresh(), 30*1000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 
-function render(){
-  $('tribe').textContent=DATA.tribe;
-  $('saved').textContent=new Date(DATA.saved).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $('crew').innerHTML=DATA.survivors.slice().sort((a,b)=>b.level-a.level).map(s=>`<li><span><b>${esc(s.name)}</b><br><small class="muted">Level ${s.level}</small></span><span class="co">${s.lat.toFixed(1)}, ${s.lon.toFixed(1)}</span></li>`).join('');
-  chips();draw();
-  $('here').textContent='Tap a marker to see what is there. A number on a marker means that many things share the spot.';
-}
-function start(){
-  const sea=$('sea');
+/* ---------- one-time setup ---------- */
+function setup(){
+  const layer=$('layer');
+  REGIONS.forEach(([n,la,lo])=>layer.insertAdjacentHTML('beforeend',`<span class="region" style="top:${la}%;left:${lo}%">${n}</span>`));
   for(let v=10;v<=90;v+=10){
-    sea.insertAdjacentHTML('beforeend',`<span class="tick x" style="left:${v}%">${v}</span><span class="tick y" style="top:${v}%">${v}</span>`);
+    $('chart').insertAdjacentHTML('beforeend',`<span class="axis x" data-v="${v}">${v}</span><span class="axis y" data-v="${v}">${v}</span>`);
   }
-  REGIONS.forEach(([n,la,lo])=>sea.insertAdjacentHTML('beforeend',`<span class="region" style="top:${la}%;left:${lo}%">${n}</span>`));
-  $('head').innerHTML=COLS.map(([k,l])=>`<th data-k="${k}"><button type="button" data-k="${k}">${l}</button></th>`).join('');
-  $('head').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=(k==='species'||k==='where')?1:-1;}draw();});
-  $('q').addEventListener('input',draw);
-  render();
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v));
+  addEventListener('hashchange',route); route();
+  $('q').oninput=drawList; $('sort').onchange=drawList;
+  $('zin').onclick=()=>zoomBy(1.6); $('zout').onclick=()=>zoomBy(1/1.6); $('zfit').onclick=()=>{setView(1,0,0,true);};
+  gestures();
+  addEventListener('resize',()=>setView(view.k,view.x,view.y));
+}
+function go(v){ if(location.hash!=='#'+v) location.hash=v; else route(); }
+function route(){
+  const v=['map','dinos','tribe'].includes(location.hash.slice(1))?location.hash.slice(1):'map';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.v===v)t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
+  if(v!=='map'&&matchMedia('(max-width:979px)').matches) $('sheet').classList.remove('on'); else if(picked) $('sheet').classList.add('on');
+  if(v==='map') setView(view.k,view.x,view.y);
+  scrollTo(0,0);
+}
+
+/* ---------- render ---------- */
+function render(){
+  $('tribe').textContent=DATA.tribe+' · '+DATA.map;
+  $('saved').textContent='Saved '+new Date(DATA.saved).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  chips(); drawPins(); drawList(); drawTribe();
 }
 function chips(){
   const n=k=>DATA.rows.filter(r=>r.kind===k).length;
-  const items=[['all','Everything',DATA.rows.length,'var(--mist)']].concat(Object.keys(KIND).map(k=>[k,KIND[k].label,n(k),KIND[k].c]));
-  $('counts').innerHTML=items.map(([k,l,c,col])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${show===k}" style="--c:${col}"><span class="dot"></span>${l}<span class="n">${c}</span></button>`).join('');
-  $('counts').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;show=b.dataset.k;picked=null;chips();draw();};
+  const html=[`<button type="button" class="chip" data-k="all" aria-pressed="${show==='all'}" style="--c:var(--brass)">All<span>${DATA.rows.length}</span></button>`]
+    .concat(ORDER.map(k=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${show===k}" style="--c:${KIND[k].c}">${ico(k)}${KIND[k].label}<span>${n(k)}</span></button>`)).join('');
+  ['chips','chips2'].forEach(id=>{ $(id).innerHTML=html; $(id).onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; show=b.dataset.k; picked=null; closeSheet(); chips(); drawPins(); drawList();}; });
 }
-function visible(){
-  const q=$('q').value.trim().toLowerCase();
-  return DATA.rows.filter(r=>(show==='all'||r.kind===show)&&(!q||[r.species,r.name,r.by,KIND[r.kind].one].join(' ').toLowerCase().includes(q)));
+function shown(){ return DATA.rows.filter(r=>show==='all'||r.kind===show); }
+
+/* ---------- map ---------- */
+function size(){ return $('chart').clientWidth||1; }
+function setView(k,x,y,glide){
+  const S=size(); k=Math.max(1,Math.min(6,k));
+  x=Math.min(0,Math.max(S-S*k,x)); y=Math.min(0,Math.max(S-S*k-view.pad,y));
+  const changed=Math.abs(k-view.k)>0.001; view.k=k; view.x=x; view.y=y;
+  const layer=$('layer'); layer.classList.toggle('glide',!!glide);
+  layer.style.transform=`translate(${x}px,${y}px) scale(${k})`;
+  layer.style.setProperty('--ki',1/k); layer.style.setProperty('--ks',1/Math.pow(k,0.55));
+  document.querySelectorAll('.axis.x').forEach(a=>{const p=x+(+a.dataset.v/100)*S*k; a.style.left=p+'px'; a.style.display=p>14&&p<S-10?'':'none';});
+  document.querySelectorAll('.axis.y').forEach(a=>{const p=y+(+a.dataset.v/100)*S*k; a.style.top=p+'px'; a.style.display=p>16&&p<S-8?'':'none';});
+  if(changed&&ready){ clearTimeout(setView.t); setView.t=setTimeout(drawPins,glide?300:120); }
 }
-function val(r,k){ if(k==='where')return r.lat*1000+r.lon; if(k==='species')return (r.name||r.species).toLowerCase(); const v=r[k]; return v==null?-1:v; }
-function draw(){
-  const rows=visible().sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return (x<y?-1:x>y?1:0)*sortDir||b.id-a.id;});
-  document.querySelectorAll('#head th').forEach(th=>{if(th.dataset.k===sortKey)th.setAttribute('aria-sort',sortDir>0?'ascending':'descending');else th.removeAttribute('aria-sort');});
-  const num=v=>v==null?'<span class="muted">–</span>':v;
-  $('rows').innerHTML=rows.map(r=>{
-    const k=KIND[r.kind];
-    const sub=[r.name?esc(r.species):'',(r.sex||'').toLowerCase(),r.by?'by '+esc(r.by):'',r.baby?'baby':''].filter(Boolean).join(' · ');
-    return `<tr tabindex="0" data-id="${r.id}" class="${picked&&picked.includes(r.id)?'on':''}" style="--c:${k.c}">
-      <td><div class="who"><span class="stripe"></span><span><b>${esc(r.name||r.species)}</b><small>${sub?sub+' · ':''}<span class="pill">${k.one}</span></small></span></div></td>
-      <td class="lv">${num(r.level)}</td>
-      <td><span class="co">${r.lat.toFixed(1)}, ${r.lon.toFixed(1)}</span></td>
-      <td>${num(r.health)}</td><td>${num(r.melee)}</td><td>${num(r.weight)}</td>
-      <td>${r.imprint?r.imprint+'%':'<span class="muted">–</span>'}</td></tr>`;
-  }).join('');
-  $('empty').hidden=rows.length>0;
-  $('cnt').textContent=rows.length+' shown';
-  $('rows').onclick=e=>{const tr=e.target.closest('tr');if(tr)pick([+tr.dataset.id]);};
-  $('rows').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const tr=e.target.closest('tr');if(tr){e.preventDefault();pick([+tr.dataset.id]);}}};
-  markers(rows);
+function zoomAt(f,px,py,glide){ const k=Math.max(1,Math.min(6,view.k*f)); const r=k/view.k; setView(k,px-(px-view.x)*r,py-(py-view.y)*r,glide); }
+function zoomBy(f){ const S=size(); zoomAt(f,S/2,S/2,true); }
+function centerOn(lat,lon,k){ const S=size(); k=Math.max(view.k,k||3); setView(k,S/2-(lon/100)*S*k,S/2-(lat/100)*S*k,true); }
+function gestures(){
+  const el=$('chart'), pts=new Map(); let moved=0, start=null, lastTap=0;
+  const pos=e=>{const r=el.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top];};
+  el.addEventListener('pointerdown',e=>{ if(e.target.closest('.zoom'))return; pts.set(e.pointerId,pos(e)); moved=0;
+    if(pts.size===2){const [a,b]=[...pts.values()]; start={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:view.k};} });
+  el.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId))return; const p=pos(e), o=pts.get(e.pointerId);
+    if(pts.size===1){ const dx=p[0]-o[0], dy=p[1]-o[1]; moved+=Math.abs(dx)+Math.abs(dy);
+      if(moved>6){ if(!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId); setView(view.k,view.x+dx,view.y+dy); } pts.set(e.pointerId,p); }
+    else if(pts.size===2&&start){ pts.set(e.pointerId,p); const [a,b]=[...pts.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      const want=start.k*d/start.d; zoomAt(want/view.k,(a[0]+b[0])/2,(a[1]+b[1])/2); moved=99; } });
+  const end=e=>{ if(!pts.has(e.pointerId))return; pts.delete(e.pointerId); if(pts.size<2)start=null;
+    if(pts.size===0&&moved<=6&&!e.target.closest('.pin')&&!e.target.closest('.zoom')){ const now=Date.now(), p=pos(e);
+      if(now-lastTap<320){ zoomAt(2,p[0],p[1],true); lastTap=0; } else { lastTap=now; } } };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('click',e=>{ if(moved>6){e.stopPropagation();e.preventDefault();} },true);
+  el.addEventListener('wheel',e=>{ e.preventDefault(); const p=pos(e); zoomAt(e.deltaY<0?1.25:0.8,p[0],p[1]); },{passive:false});
 }
-function markers(rows){
-  const sea=$('sea');
-  sea.querySelectorAll('.mk,.tag').forEach(n=>n.remove());
-  const groups=[];
-  rows.forEach(r=>{
-    let g=groups.find(g=>Math.hypot(g.lat-r.lat,g.lon-r.lon)<1.6);
-    if(!g){g={lat:r.lat,lon:r.lon,items:[]};groups.push(g);}
-    g.items.push(r);
+function drawPins(){
+  const layer=$('layer'); layer.querySelectorAll('.pin,.name').forEach(n=>n.remove());
+  const reach=5.2/view.k, groups=[];
+  DATA.survivors.concat(shown()).forEach(r=>{ let g=groups.find(g=>Math.hypot(g.lat-r.lat,g.lon-r.lon)<reach); if(!g){g={lat:r.lat,lon:r.lon,items:[]};groups.push(g);} g.items.push(r); });
+  const sel=picked&&picked.ids?picked.ids:null;
+  DATA.bases.forEach((b,i)=>{
+    if(groups.some(g=>Math.hypot(g.lat-b.lat,g.lon-b.lon)<reach*0.8)) return;   // a marker already sits on this base
+    const on=picked&&picked.base===i;
+    layer.insertAdjacentHTML('beforeend',`<button type="button" class="pin base${on?' sel':''}" data-base="${i}" style="top:${b.lat}%;left:${b.lon}%;--c:var(--brass)" aria-label="Base at ${ll(b)}"><span class="dot">${ico('base')}</span></button>`);
   });
-  const order=['tame','stored','taming','raft'];
   groups.forEach(g=>{
-    const kind=order.find(k=>g.items.some(i=>i.kind===k));
-    const ids=g.items.map(i=>i.id);
-    const b=document.createElement('button');
-    b.type='button';b.className='mk'+(picked&&ids.some(i=>picked.includes(i))?' on':'')+(picked&&!ids.some(i=>picked.includes(i))?' dim':'');
-    b.style.cssText=`top:${g.lat}%;left:${g.lon}%;--c:${KIND[kind].c}`;
-    b.textContent=g.items.length>1?g.items.length:'';
-    b.setAttribute('aria-label',g.items.length+' at '+g.lat.toFixed(1)+', '+g.lon.toFixed(1));
-    b.onclick=()=>pick(ids);
-    sea.appendChild(b);
+    const kind=['who'].concat(ORDER).find(k=>g.items.some(i=>i.kind===k)), ids=g.items.map(i=>i.id);
+    const on=sel&&ids.some(i=>sel.includes(i));
+    const la=g.items.reduce((s,i)=>s+i.lat,0)/g.items.length, lo=g.items.reduce((s,i)=>s+i.lon,0)/g.items.length;
+    const names=g.items.filter(i=>i.kind==='who').map(i=>esc(i.name));
+    layer.insertAdjacentHTML('beforeend',`<button type="button" class="pin${kind==='who'?' who':''}${on?' sel':''}${sel&&!on?' dim':''}" data-ids="${ids.join(',')}" style="top:${la}%;left:${lo}%;--c:${KIND[kind].c}" aria-label="${g.items.length} at ${la.toFixed(1)}, ${lo.toFixed(1)}"><span class="dot">${ico(kind)}</span>${g.items.length>1?`<span class="n">${g.items.length}</span>`:''}</button>${names.length?`<span class="name" style="top:${la}%;left:${lo}%">${names.join('<br>')}</span>`:''}`);
   });
-  const placed=[];
-  DATA.survivors.forEach(s=>{
-    const near=placed.filter(p=>Math.hypot(p.lat-s.lat,p.lon-s.lon)<2.5);
-    const anchor=near.length?near[0]:s, n=near.length; placed.push(s);
-    sea.insertAdjacentHTML('beforeend',`<span class="mk sv" style="top:${s.lat}%;left:${s.lon}%;--c:var(--brass);cursor:default" title="${esc(s.name)}"><span></span></span><span class="tag" style="top:${anchor.lat}%;left:${anchor.lon}%;margin-top:${n*14}px">${esc(s.name)}</span>`);
-  });
+  layer.onclick=e=>{ const p=e.target.closest('.pin'); if(!p)return;
+    if(p.dataset.ids) pick({ids:p.dataset.ids.split(',').map(Number)});
+    else pick({base:+p.dataset.base}); };
 }
-function pick(ids){
-  picked=(picked&&picked.length===ids.length&&picked.every(i=>ids.includes(i)))?null:ids;
-  draw();
-  const here=$('here');
-  if(!picked){here.textContent='Tap a marker to see what is there. A number on a marker means that many things share the spot.';return;}
-  const items=DATA.rows.filter(r=>picked.includes(r.id));
-  const near=DATA.survivors.filter(s=>Math.hypot(s.lat-items[0].lat,s.lon-items[0].lon)<2).map(s=>s.name);
-  here.innerHTML=`<b>${items[0].lat.toFixed(1)}, ${items[0].lon.toFixed(1)}</b> · `+items.map(r=>esc(r.name||r.species)+(r.level?' '+r.level:'')+' ('+KIND[r.kind].one.toLowerCase()+')').join(', ')+(near.length?'. Survivor here: '+near.map(esc).join(', ')+'.':'.');
-  const tr=document.querySelector('#rows tr.on');
-  if(tr&&ids.length===1&&document.activeElement!==tr){}
+function itemRow(r){
+  const k=KIND[r.kind];
+  if(r.kind==='who') return `<div class="row" style="--c:${k.c}"><span class="badge">${ico('who')}</span><span class="t"><b>${esc(r.name)}</b><small>Survivor · where they were at the last save</small></span><span class="lv">${r.level}<small>LEVEL</small></span></div>`;
+  const sub=[r.name?r.species:'',(r.sex||'').toLowerCase(),r.by?'by '+r.by:'',r.baby?'baby':''].filter(Boolean).map(esc).join(' · ');
+  const st=r.health!=null?`<div class="stats"><span>Health<b>${r.health}</b></span><span>Melee<b>${r.melee}</b></span><span>Weight<b>${r.weight}</b></span>${r.imprint?`<span>Imprint<b>${r.imprint}%</b></span>`:''}</div>`:'';
+  return `<div class="row" style="--c:${k.c}"><span class="badge">${ico(r.kind)}</span><span class="t"><b>${esc(r.name||r.species)}</b><small>${sub?sub+' · ':''}${k.one}</small>${st}</span>${r.level!=null?`<span class="lv">${r.level}<small>LEVEL</small></span>`:''}</div>`;
 }
+function pick(p){
+  picked=p; drawPins(); const sh=$('sheet'); let title='', body='';
+  if(p.ids){ const items=p.ids.map(item).sort((a,b)=>(a.kind==='who'?0:1)-(b.kind==='who'?0:1)||(b.level||0)-(a.level||0));
+    title=(items.length>1?items.length+' here · ':'')+ll(items[0]); body=items.map(itemRow).join(''); }
+  else { const b=DATA.bases[p.base]; title=ll(b);
+    body=`<div class="row" style="--c:var(--brass)"><span class="badge">${ico('base')}</span><span class="t"><b>${p.base===0?'Main base':'Base '+(p.base+1)}</b><small>${b.structures} structures</small></span></div>`; }
+  sh.innerHTML=`<header><b>${ico('pin')} ${title}</b><button type="button" class="shut" aria-label="Close">✕</button></header>${body}`;
+  sh.querySelector('.shut').onclick=()=>{picked=null;closeSheet();drawPins();};
+  sh.classList.add('on'); sh.scrollTop=0;
+  // on a phone the sheet covers the lower map: slide the map up so the picked spot stays in view
+  const c=$('chart').getBoundingClientRect(), t=sh.getBoundingClientRect().top, S=size();
+  view.pad=matchMedia('(max-width:979px)').matches?Math.max(0,c.bottom-t):0;
+  const at=p.ids?item(p.ids[0]):DATA.bases[p.base], py=view.y+at.lat/100*S*view.k;
+  if(view.pad&&py>S-view.pad-34) setView(view.k,view.x,(S-view.pad)/2-at.lat/100*S*view.k,true);
+}
+function closeSheet(){ $('sheet').classList.remove('on'); if(view.pad){view.pad=0; setView(view.k,view.x,view.y,true);} }
+function showOnMap(lat,lon,p){ go('map'); setTimeout(()=>{ centerOn(lat,lon,3.2); setTimeout(()=>pick(p),320); },30); }
+
+/* ---------- dinos ---------- */
+function drawList(){
+  const q=$('q').value.trim().toLowerCase(), by=$('sort').value;
+  let rows=shown().filter(r=>!q||[r.species,r.name,r.by,KIND[r.kind].one].join(' ').toLowerCase().includes(q));
+  rows.sort((a,b)=> by==='name'?(a.name||a.species).localeCompare(b.name||b.species) : by==='where'?(a.lat-b.lat||a.lon-b.lon) : (b.level||0)-(a.level||0));
+  $('list').innerHTML=rows.map(r=>{ const k=KIND[r.kind];
+    const sub=[r.name?r.species:'',(r.sex||'').toLowerCase(),r.by?'by '+r.by:'',r.baby?'baby':''].filter(Boolean).map(esc).join(' · ');
+    const st=r.health!=null?`<span class="stats" style="margin:0"><span>H<b>${r.health}</b></span><span>M<b>${r.melee}</b></span><span>W<b>${r.weight}</b></span>${r.imprint?`<span>Imp<b>${r.imprint}%</b></span>`:''}</span>`:'<span></span>';
+    return `<button type="button" class="card" data-id="${r.id}" style="--c:${k.c}"><span class="head"><span class="badge">${ico(r.kind)}</span><span class="t"><b>${esc(r.name||r.species)}</b><small>${sub||'&nbsp;'}</small></span>${r.level!=null?`<span class="lv">${r.level}<small>LEVEL</small></span>`:''}</span><span class="foot"><span class="pill">${k.one}</span>${st}<span class="loc">${ico('pin')}${ll(r)}</span></span></button>`; }).join('');
+  $('none').hidden=rows.length>0; $('count').textContent=rows.length+' shown · tap one to find it on the map';
+  $('list').onclick=e=>{ const c=e.target.closest('.card'); if(!c)return; const r=DATA.rows[+c.dataset.id]; showOnMap(r.lat,r.lon,{ids:[r.id]}); };
+}
+
+/* ---------- tribe ---------- */
+function drawTribe(){
+  const n=k=>DATA.rows.filter(r=>r.kind===k).length;
+  const t=[['Survivors',DATA.survivors.length,'var(--brass)'],['Tames',n('tame'),KIND.tame.c],['Cryopods',n('stored'),KIND.stored.c],['Being tamed',n('taming'),KIND.taming.c],['Rafts',n('raft'),KIND.raft.c],['Bases',DATA.bases.length,'var(--brass)']];
+  $('tiles').innerHTML=t.map(([l,v,c])=>`<div class="tile" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('crew').innerHTML=DATA.survivors.slice().sort((a,b)=>b.level-a.level).map(s=>`<button type="button" class="row" data-who="${esc(s.name)}" style="--c:var(--brass)"><span class="badge">${ico('who')}</span><span class="t"><b>${esc(s.name)}</b><small class="loc">${ico('pin')}${ll(s)}</small></span><span class="lv">${s.level}<small>LEVEL</small></span></button>`).join('')||'<p class="note">No survivors found in the last save.</p>';
+  $('bases').innerHTML=DATA.bases.map((b,i)=>`<button type="button" class="row" data-base="${i}" style="--c:var(--brass)"><span class="badge">${ico('base')}</span><span class="t"><b>${i===0?'Main base':'Base '+(i+1)}</b><small>${b.structures} structures</small></span><span class="loc">${ico('pin')}${ll(b)}</span></button>`).join('')||'<p class="note">No bases found in the last save.</p>';
+  $('crew').onclick=e=>{ const r=e.target.closest('.row'); if(!r)return; const s=DATA.survivors.find(s=>s.name===r.dataset.who); showOnMap(s.lat,s.lon,{ids:[s.id]}); };
+  $('bases').onclick=e=>{ const r=e.target.closest('.row'); if(!r)return; const b=DATA.bases[+r.dataset.base]; showOnMap(b.lat,b.lon,{base:+r.dataset.base}); };
+}
+
+load();
+setInterval(load,3*60*1000);
+setInterval(()=>fresh(),30*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) load(); });
 </script>
 </body>
 </html>
