@@ -2,7 +2,9 @@ name: Update tribe tracker
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    # Backstop only. GitHub runs scheduled jobs late, so each run starts the
+    # next one itself (see the "next" job). This restarts the chain if it stops.
+    - cron: "37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -51,3 +53,20 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  next:
+    # Keeps a steady 15 minute rhythm: wait, then start the next update.
+    # To pause the tracker, disable the workflow (Actions > ... > Disable workflow).
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    steps:
+      - name: Wait, then start the next update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 800
+          gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main
